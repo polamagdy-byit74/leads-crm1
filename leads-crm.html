@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الليدز">
+<meta name="theme-color" content="#16424A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>متابعة الليدز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF7F2; --surface:#FFFFFF; --ink:#1E2420; --ink-soft:#6E756F; --ink-faint:#A8AEA7;
+    --border:#E8E2D6; --primary:#16424A; --primary-soft:#E1ECEB; --accent:#C4622D; --accent-soft:#FBEAE0;
+    --stage-new:#5B7C99; --stage-new-soft:#E7EDF2;
+    --stage-contacted:#C99A3A; --stage-contacted-soft:#F7EFDC;
+    --stage-interested:#16424A; --stage-interested-soft:#E1ECEB;
+    --stage-negotiating:#C4622D; --stage-negotiating-soft:#FBEAE0;
+    --stage-won:#3A7D44; --stage-won-soft:#E3EFE4;
+    --stage-lost:#8C8278; --stage-lost-soft:#EFEBE5;
+    --radius:18px; --radius-sm:11px;
+    --shadow:0 2px 14px rgba(30,36,32,.07);
+    --shadow-lift:0 -8px 30px rgba(30,36,32,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  html.ltr .icon-flip{ transform:scaleX(-1); }
+  body{ font-family:'Tajawal',-apple-system,'Segoe UI',Tahoma,sans-serif; background:var(--bg); color:var(--ink); display:flex; justify-content:center; }
+  #shell{ width:100%; max-width:480px; min-height:100vh; background:var(--bg); position:relative; }
+  .screen{ display:flex; flex-direction:column; min-height:100vh; }
+
+  header{ position:sticky; top:0; z-index:20; background:var(--bg); padding:18px 18px 10px; border-bottom:1px solid var(--border); }
+  .head-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .head-left{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .title{ font-weight:800; font-size:21px; letter-spacing:-.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .title small{ display:block; font-weight:500; font-size:12px; color:var(--ink-soft); margin-top:1px; }
+  .head-actions{ display:flex; gap:8px; flex-shrink:0; }
+  .icon-btn{ width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; color:var(--ink); flex-shrink:0; }
+  .icon-btn:active{ transform:scale(.94); }
+  .icon-btn svg{ width:18px; height:18px; }
+  .lang-btn{ width:auto; padding:0 13px; font-weight:800; font-size:12.5px; letter-spacing:.3px; }
+
+  .urgent-pill{ margin-top:12px; display:none; align-items:center; gap:7px; background:var(--accent-soft); color:var(--accent); font-size:13px; font-weight:700; padding:8px 14px; border-radius:999px; width:fit-content; }
+  .urgent-pill.show{ display:flex; }
+  .urgent-pill .dot{ width:7px; height:7px; border-radius:50%; background:var(--accent); }
+
+  .search-row{ overflow:hidden; max-height:0; transition:max-height .22s ease, margin .22s ease; margin-top:0; }
+  .search-row.open{ max-height:60px; margin-top:12px; }
+  .search-row input{ width:100%; border:1px solid var(--border); background:var(--surface); border-radius:var(--radius-sm); padding:11px 14px; font-family:inherit; font-size:14px; color:var(--ink); }
+  .search-row input:focus{ outline:none; border-color:var(--primary); }
+
+  .chips{ display:flex; gap:8px; overflow-x:auto; padding:14px 18px 6px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{ flex-shrink:0; font-size:13px; font-weight:700; padding:7px 14px; border-radius:999px; background:var(--surface); border:1px solid var(--border); color:var(--ink-soft); white-space:nowrap; }
+  .chip.active{ background:var(--primary); border-color:var(--primary); color:#fff; }
+  .chip .n{ opacity:.7; font-weight:500; margin-right:3px; }
+
+  #list, #partList{ flex:1; padding:6px 18px 110px; display:flex; flex-direction:column; gap:10px; }
+
+  .lead-card{ position:relative; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); overflow:hidden; }
+  .lead-card::before{ content:''; position:absolute; top:0; inset-inline-end:0; bottom:0; width:5px; background:var(--bar); }
+  .lc-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .lc-name{ font-weight:700; font-size:16px; }
+  .lc-stage{ font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--bsoft); color:var(--bar); flex-shrink:0; }
+  .lc-meta{ display:flex; align-items:center; gap:6px; color:var(--ink-soft); font-size:13px; margin-top:5px; font-weight:500; }
+  .lc-meta svg{ width:13px; height:13px; flex-shrink:0; opacity:.7; }
+  .lc-tag{ display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:var(--ink-soft); margin-top:6px; }
+  .lc-tag .sw{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .lc-note{ margin-top:8px; font-size:13px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lc-bottom{ display:flex; align-items:center; justify-content:space-between; margin-top:9px; }
+  .followup{ font-size:12px; font-weight:700; }
+  .followup.overdue{ color:var(--accent); }
+  .followup.today{ color:var(--accent); }
+  .followup.upcoming{ color:var(--ink-faint); font-weight:500; }
+  .lc-actions{ display:flex; gap:6px; }
+  .mini-btn{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .mini-btn.call{ background:var(--primary-soft); color:var(--primary); }
+  .mini-btn.wa{ background:#DCF3E2; color:#2C8C45; }
+  .mini-btn svg{ width:14px; height:14px; }
+
+  .part-card{ position:relative; display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); overflow:hidden; }
+  .part-bar{ width:4px; align-self:stretch; border-radius:4px; background:var(--pc); flex-shrink:0; }
+  .part-card.all-card .part-bar{ background:var(--ink-soft); }
+  .part-info{ flex:1; min-width:0; }
+  .part-name{ font-weight:700; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .part-meta{ font-size:12.5px; color:var(--ink-soft); margin-top:3px; font-weight:500; }
+  .part-chev{ flex-shrink:0; color:var(--ink-faint); }
+  .part-chev svg{ width:16px; height:16px; }
+
+  .empty-state{ display:none; flex-direction:column; align-items:center; text-align:center; padding:60px 30px; color:var(--ink-soft); }
+  .empty-state.show{ display:flex; }
+  .empty-state svg{ width:60px; height:60px; color:var(--ink-faint); margin-bottom:16px; }
+  .empty-state h3{ font-size:16px; color:var(--ink); margin-bottom:6px; }
+  .empty-state p{ font-size:13px; line-height:1.7; }
+
+  .fab{ position:fixed; bottom:24px; inset-inline-end:24px; width:58px; height:58px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px rgba(196,98,45,.4); z-index:25; border:none; }
+  .fab svg{ width:24px; height:24px; }
+  .fab:active{ transform:scale(.92); }
+
+  #overlay{ position:fixed; inset:0; background:rgba(20,24,21,.45); z-index:30; opacity:0; pointer-events:none; transition:opacity .2s; display:flex; align-items:flex-end; justify-content:center; }
+  #overlay.open{ opacity:1; pointer-events:auto; }
+  .sheet{ width:100%; max-width:480px; max-height:92vh; background:var(--surface); border-radius:22px 22px 0 0; box-shadow:var(--shadow-lift); transform:translateY(100%); transition:transform .26s cubic-bezier(.32,.72,0,1); display:flex; flex-direction:column; overflow:hidden; }
+  #overlay.open .sheet{ transform:translateY(0); }
+  .sheet-handle{ width:38px; height:4px; background:var(--border); border-radius:99px; margin:10px auto 4px; flex-shrink:0; }
+  .sheet-head{ display:flex; align-items:center; justify-content:space-between; padding:10px 18px 14px; flex-shrink:0; }
+  .sheet-head h2{ font-size:18px; font-weight:800; }
+  .sheet-body{ overflow-y:auto; padding:0 18px 24px; }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:6px; }
+  .field input, .field select, .field textarea{ width:100%; border:none; border-bottom:1.5px solid var(--border); background:transparent; font-family:inherit; font-size:15px; font-weight:500; color:var(--ink); padding:7px 2px; }
+  .field input:focus, .field select:focus, .field textarea:focus{ outline:none; border-color:var(--primary); }
+  .field textarea{ resize:none; min-height:60px; line-height:1.6; }
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+  .stage-row{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-bottom:18px; scrollbar-width:none; }
+  .stage-row::-webkit-scrollbar{ display:none; }
+  .stage-pill{ flex-shrink:0; font-size:13px; font-weight:700; padding:8px 15px; border-radius:999px; border:1.5px solid var(--border); color:var(--ink-soft); white-space:nowrap; background:var(--surface); }
+  .stage-pill.active{ border-color:transparent; }
+
+  .action-row{ display:flex; gap:10px; margin-bottom:20px; }
+  .action-btn{ flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:13px; border-radius:var(--radius-sm); font-weight:700; font-size:14px; text-decoration:none; }
+  .action-btn svg{ width:17px; height:17px; }
+  .action-btn.call{ background:var(--primary); color:#fff; }
+  .action-btn.wa{ background:#2C8C45; color:#fff; }
+
+  .divider{ display:flex; align-items:center; gap:10px; color:var(--ink-faint); font-size:12px; font-weight:700; margin:22px 0 14px; }
+  .divider::before, .divider::after{ content:''; flex:1; height:1px; background:var(--border); }
+
+  .note{ background:var(--bg); border-radius:var(--radius-sm); padding:11px 13px; margin-bottom:9px; }
+  .note .t{ font-size:11px; color:var(--ink-faint); font-weight:700; margin-bottom:3px; }
+  .note .b{ font-size:13.5px; line-height:1.6; }
+  .add-note{ display:flex; gap:8px; align-items:flex-end; margin-top:6px; }
+  .add-note textarea{ flex:1; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; font-family:inherit; font-size:14px; min-height:42px; max-height:100px; }
+  .add-note textarea:focus{ outline:none; border-color:var(--primary); }
+  .send-btn{ width:42px; height:42px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:none; }
+  .send-btn svg{ width:17px; height:17px; }
+
+  .save-btn{ width:100%; padding:15px; background:var(--accent); color:#fff; font-weight:800; font-size:15px; border-radius:var(--radius-sm); margin-top:6px; border:none; }
+  .save-btn:active{ transform:scale(.98); }
+  .delete-link{ width:100%; text-align:center; padding:12px; color:var(--ink-faint); font-size:13px; font-weight:700; margin-top:6px; background:none; border:none; }
+
+  .swatches{ display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; }
+  .swatch{ width:34px; height:34px; border-radius:50%; border:2.5px solid transparent; position:relative; }
+  .swatch.active{ border-color:var(--ink); }
+  .swatch.active::after{ content:''; position:absolute; inset:0; border-radius:50%; border:2px solid #fff; }
+</style>
+</head>
+<body>
+<div id="shell">
+
+  <!-- SCREEN 1: PARTITIONS -->
+  <div class="screen" id="screenPartitions">
+    <header>
+      <div class="head-row">
+        <div class="head-left"><div class="title" id="filesTitle">الملفات<small id="pSubcount"></small></div></div>
+        <div class="head-actions">
+          <button class="icon-btn lang-btn" id="langBtn">EN</button>
+          <button class="icon-btn" id="exportBtn" aria-label="نسخ احتياطي">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          </button>
+          <button class="icon-btn" id="importBtn" aria-label="استيراد نسخة">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+          </button>
+          <input type="file" id="importFile" accept="application/json" style="display:none">
+        </div>
+      </div>
+      <div class="urgent-pill" id="pUrgentPill"><span class="dot"></span><span id="pUrgentText"></span></div>
+    </header>
+    <div id="partList"></div>
+    <div class="empty-state" id="partEmpty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+      <h3 id="partEmptyTitle">لسه مفيش ملفات</h3>
+      <p id="partEmptyText">اعملي ملف لكل كمبوند أو مشروع بتشتغلي عليه، وبعدين ضيفي الليدز جواه</p>
+    </div>
+    <button class="fab" id="fabPart" aria-label="إضافة ملف">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <!-- SCREEN 2: LEADS (inside "all" or a specific partition) -->
+  <div class="screen" id="screenLeads" style="display:none">
+    <header>
+      <div class="head-row">
+        <div class="head-left">
+          <button class="icon-btn" id="backBtn" aria-label="رجوع">
+            <svg class="icon-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="title" id="leadsTitle"></div>
+        </div>
+        <div class="head-actions">
+          <button class="icon-btn" id="editPartBtn" style="display:none" aria-label="تعديل الملف">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn" id="searchToggle" aria-label="بحث">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="urgent-pill" id="urgentPill"><span class="dot"></span><span id="urgentText"></span></div>
+      <div class="search-row" id="searchRow"><input type="text" id="searchInput" placeholder="دور بالاسم أو الرقم..."></div>
+      <div class="chips" id="chips"></div>
+    </header>
+    <div id="list"></div>
+    <div class="empty-state" id="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1V9.5z"/></svg>
+      <h3 id="emptyTitle">لسه مفيش ليدز هنا</h3>
+      <p id="emptyText">دوسي على زرار + تحت عشان تضيفي أول عميل</p>
+    </div>
+    <button class="fab" id="fab" aria-label="إضافة ليد">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <div id="overlay">
+    <div class="sheet" id="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="sheetTitle">ليد جديد</h2>
+        <button class="icon-btn" id="closeSheet" aria-label="قفل">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const PALETTE = ['#16424A','#C4622D','#5B7C99','#3A7D44','#8E5BA6','#B0473E','#3D8A93','#A98B3D'];
+  const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  const STAGES = [
+    {key:'new', ar:'جديد', en:'New', color:'var(--stage-new)', soft:'var(--stage-new-soft)'},
+    {key:'contacted', ar:'تم التواصل', en:'Contacted', color:'var(--stage-contacted)', soft:'var(--stage-contacted-soft)'},
+    {key:'interested', ar:'مهتم', en:'Interested', color:'var(--stage-interested)', soft:'var(--stage-interested-soft)'},
+    {key:'negotiating', ar:'تفاوض', en:'Negotiating', color:'var(--stage-negotiating)', soft:'var(--stage-negotiating-soft)'},
+    {key:'won', ar:'مغلق - ناجح', en:'Won', color:'var(--stage-won)', soft:'var(--stage-won-soft)'},
+    {key:'lost', ar:'مرفوض', en:'Lost', color:'var(--stage-lost)', soft:'var(--stage-lost-soft)'},
+  ];
+  const SOURCES = [
+    {key:'facebook', ar:'فيسبوك', en:'Facebook'},
+    {key:'instagram', ar:'انستجرام', en:'Instagram'},
+    {key:'whatsapp', ar:'واتساب', en:'WhatsApp'},
+    {key:'referral', ar:'إحالة', en:'Referral'},
+    {key:'tiktok', ar:'تيك توك', en:'TikTok'},
+    {key:'other', ar:'أخرى', en:'Other'},
+  ];
+
+  const STR = {
+    ar: {
+      appTitle:'متابعة الليدز', filesTitle:'الملفات', allLeadsTitle:'كل الليدز',
+      filesSubcount:(f,l)=>`${f} ملف · ${l} ليد`,
+      urgentDue:n=> n===1?'متابعة مستحقة واحدة':`${n} متابعات مستحقة`,
+      partEmptyTitle:'لسه مفيش ملفات', partEmptyText:'اعملي ملف لكل كمبوند أو مشروع بتشتغلي عليه، وبعدين ضيفي الليدز جواه',
+      leadsEmptyTitle:'لسه مفيش ليدز هنا', leadsEmptyText:'دوسي على زرار + تحت عشان تضيفي أول عميل',
+      noResultsTitle:'مفيش نتايج', noResultsText:'جربي تغيري الفلتر أو كلمة البحث',
+      chipAll:'الكل', searchPlaceholder:'دور بالاسم أو الرقم...',
+      newFileSheetTitle:'ملف جديد', fileNameLabel:'اسم الملف (مثال: كمبوند ماونتن فيو)', fileNamePlaceholder:'اسم الكمبوند أو المشروع',
+      colorLabel:'اللون', saveFileBtn:'حفظ الملف', editFileSheetTitle:'تعديل الملف', saveChangesBtn:'حفظ التعديلات',
+      deleteFileBtn:cnt=> cnt>0?`حذف الملف وكل الليدز اللي جواه (${cnt})`:'حذف الملف',
+      deleteFileConfirmWithLeads:cnt=>`هيتمسح الملف و${cnt} ليد جواه، متأكدة؟`,
+      deleteFileConfirm:'متأكدة إنك عايزة تمسحي الملف ده؟',
+      newLeadSheetTitle:'ليد جديد', fileFieldLabel:'الملف', selectFilePlaceholder:'— اختاري الملف —', newFileOption:'+ ملف جديد',
+      newFileNameLabel:'اسم الملف الجديد', nameRequiredLabel:'الاسم *', namePlaceholder:'اسم العميل',
+      phoneRequiredLabel:'رقم الموبايل *', phonePlaceholder:'01012345678', unitDetailsLabel:'تفاصيل الوحدة', unitDetailsPlaceholder:'مثال: شقة 120م',
+      budgetLabel:'الميزانية', budgetPlaceholder:'مثال: 2,000,000', sourceLabel:'المصدر', selectPlaceholder:'— اختاري —',
+      followupLabel:'تاريخ المتابعة', firstNoteLabel:'أول ملاحظة (اختياري)', firstNotePlaceholder:'مثال: مهتم بشقة 3 غرف...',
+      saveLeadBtn:'حفظ الليد', callBtn:'اتصال', waBtn:'واتساب', fileFieldLabel2:'الملف', nameLabel:'الاسم', phoneLabel:'رقم الموبايل',
+      notesHeader:'الملاحظات', newNotePlaceholder:'اكتبي ملاحظة جديدة...', noNotesYet:'مفيش ملاحظات لسه',
+      deleteLeadBtn:'حذف الليد', deleteLeadConfirm:'متأكدة إنك عايزة تمسحي الليد ده؟',
+      alertFileNameRequired:'من فضلك اكتبي اسم الملف', alertNamePhoneRequired:'من فضلك اكتبي الاسم ورقم الموبايل',
+      alertNewFileNameRequired:'اكتبي اسم الملف الجديد', alertSelectFile:'اختاري الملف اللي الليد هيتضاف فيه',
+      followupOverdue:'متابعة متأخرة', followupToday:'متابعة النهاردة', followupUpcoming:d=>`متابعة: ${d}`,
+      importConfirm:'هيتم استبدال كل البيانات الحالية بالنسخة دي، متأكدة؟', importBadFile:'الملف ده مش نسخة احتياطية صحيحة',
+      backupFileNamePrefix:'نسخة-احتياطية-الليدز', generalFileName:'عام',
+      ariaSearch:'بحث', ariaAddLead:'إضافة ليد', ariaAddFile:'إضافة ملف', ariaBack:'رجوع', ariaEditFile:'تعديل الملف',
+      ariaClose:'قفل', ariaExport:'نسخ احتياطي', ariaImport:'استيراد نسخة', amPm:['ص','م'],
+    },
+    en: {
+      appTitle:'Leads Tracker', filesTitle:'Files', allLeadsTitle:'All Leads',
+      filesSubcount:(f,l)=>`${f} files · ${l} leads`,
+      urgentDue:n=> n===1?'1 follow-up due':`${n} follow-ups due`,
+      partEmptyTitle:'No files yet', partEmptyText:'Create a file for each compound or project you work on, then add your leads inside it',
+      leadsEmptyTitle:'No leads here yet', leadsEmptyText:'Tap the + button below to add your first lead',
+      noResultsTitle:'No results', noResultsText:'Try changing the filter or search term',
+      chipAll:'All', searchPlaceholder:'Search by name or number...',
+      newFileSheetTitle:'New File', fileNameLabel:'File name (e.g. Mountain View Compound)', fileNamePlaceholder:'Compound or project name',
+      colorLabel:'Color', saveFileBtn:'Save File', editFileSheetTitle:'Edit File', saveChangesBtn:'Save Changes',
+      deleteFileBtn:cnt=> cnt>0?`Delete file and its leads (${cnt})`:'Delete File',
+      deleteFileConfirmWithLeads:cnt=>`This will delete the file and ${cnt} lead(s) inside it. Are you sure?`,
+      deleteFileConfirm:'Are you sure you want to delete this file?',
+      newLeadSheetTitle:'New Lead', fileFieldLabel:'File', selectFilePlaceholder:'— Select file —', newFileOption:'+ New file',
+      newFileNameLabel:'New file name', nameRequiredLabel:'Name *', namePlaceholder:'Client name',
+      phoneRequiredLabel:'Phone number *', phonePlaceholder:'01012345678', unitDetailsLabel:'Unit details', unitDetailsPlaceholder:'e.g. 120m² apartment',
+      budgetLabel:'Budget', budgetPlaceholder:'e.g. 2,000,000', sourceLabel:'Source', selectPlaceholder:'— Select —',
+      followupLabel:'Follow-up date', firstNoteLabel:'First note (optional)', firstNotePlaceholder:'e.g. interested in a 3-bedroom apartment...',
+      saveLeadBtn:'Save Lead', callBtn:'Call', waBtn:'WhatsApp', fileFieldLabel2:'File', nameLabel:'Name', phoneLabel:'Phone number',
+      notesHeader:'Notes', newNotePlaceholder:'Write a new note...', noNotesYet:'No notes yet',
+      deleteLeadBtn:'Delete Lead', deleteLeadConfirm:'Are you sure you want to delete this lead?',
+      alertFileNameRequired:'Please enter a file name', alertNamePhoneRequired:'Please enter the name and phone number',
+      alertNewFileNameRequired:'Please enter the new file name', alertSelectFile:'Please select a file for this lead',
+      followupOverdue:'Follow-up overdue', followupToday:'Follow-up today', followupUpcoming:d=>`Follow-up: ${d}`,
+      importConfirm:'This will replace all current data with this backup. Are you sure?', importBadFile:'This is not a valid backup file',
+      backupFileNamePrefix:'leads-backup', generalFileName:'General',
+      ariaSearch:'Search', ariaAddLead:'Add lead', ariaAddFile:'Add file', ariaBack:'Back', ariaEditFile:'Edit file',
+      ariaClose:'Close', ariaExport:'Backup', ariaImport:'Import backup', amPm:['AM','PM'],
+    }
+  };
+
+  let lang = 'ar';
+  function t(key, ...args){ const v = STR[lang][key]; return typeof v==='function' ? v(...args) : v; }
+  function stageLabel(s){ return s[lang]; }
+  function sourceLabel(val){ const s = SOURCES.find(x=>x.key===val || x.ar===val); return s ? s[lang] : (val||''); }
+  function sourceOptionsHtml(selectedVal){
+    let html = `<option value="">${t('selectPlaceholder')}</option>`;
+    SOURCES.forEach(s=>{
+      const isSel = selectedVal && (selectedVal===s.key || selectedVal===s.ar);
+      html += `<option value="${s.key}" ${isSel?'selected':''}>${s[lang]}</option>`;
+    });
+    return html;
+  }
+
+  let partitions = [];
+  let leads = [];
+  let currentPartitionId = null;
+  let activeFilter = 'all';
+  let urgentOnly = false;
+  let searchQuery = '';
+  let editColorChoice = '';
+
+  const $ = id => document.getElementById(id);
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function nowIso(){ return new Date().toISOString(); }
+  function todayMid(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+  function fmtDate(dateStr){ if(!dateStr) return ''; const d = new Date(dateStr+'T00:00:00'); const M = lang==='ar'?MONTHS_AR:MONTHS_EN; return d.getDate()+' '+M[d.getMonth()]; }
+  function fmtDateTime(iso){
+    const d = new Date(iso); const M = lang==='ar'?MONTHS_AR:MONTHS_EN;
+    let h = d.getHours(); const m = d.getMinutes().toString().padStart(2,'0');
+    const ampm = STR[lang].amPm[h<12?0:1]; let h12=h%12; if(h12===0) h12=12;
+    return d.getDate()+' '+M[d.getMonth()]+' - '+h12+':'+m+' '+ampm;
+  }
+  function intlPhone(phone){
+    let d = (phone||'').replace(/\D/g,'');
+    if(d.startsWith('20')) return d;
+    if(d.startsWith('0')) return '20'+d.slice(1);
+    return '20'+d;
+  }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function followupInfo(lead){
+    if(lead.stage==='won' || lead.stage==='lost' || !lead.nextFollowUp) return null;
+    const today = todayMid(); const d = new Date(lead.nextFollowUp+'T00:00:00');
+    const diff = Math.round((d-today)/86400000);
+    if(diff<0) return {label:t('followupOverdue'), cls:'overdue'};
+    if(diff===0) return {label:t('followupToday'), cls:'today'};
+    return {label:t('followupUpcoming', fmtDate(lead.nextFollowUp)), cls:'upcoming'};
+  }
+  function rankOf(lead){
+    if(lead.stage==='won' || lead.stage==='lost') return 4;
+    if(!lead.nextFollowUp) return 3;
+    const today = todayMid(); const d = new Date(lead.nextFollowUp+'T00:00:00');
+    const diff = Math.round((d-today)/86400000);
+    if(diff<0) return 0; if(diff===0) return 1; return 2;
+  }
+  function partitionOf(pid){ return partitions.find(p=>p.id===pid); }
+
+  /* ---------- storage (works standalone on any phone/browser) ---------- */
+  async function storageGetRaw(key){
+    if(window.storage){ try{ const r = await window.storage.get(key, false); return r ? r.value : null; }catch(e){} }
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  }
+  async function storageSetRaw(key, val){
+    if(window.storage){ try{ await window.storage.set(key, val, false); return; }catch(e){} }
+    try{ localStorage.setItem(key, val); }catch(e){ console.error('storage error', e); }
+  }
+  async function loadData(){
+    try{
+      const raw = await storageGetRaw('crm-data');
+      if(raw){ const d = JSON.parse(raw); partitions = d.partitions||[]; leads = d.leads||[]; return; }
+    }catch(e){}
+    try{
+      const oldRaw = await storageGetRaw('leads');
+      if(oldRaw){
+        const oldLeads = JSON.parse(oldRaw);
+        if(Array.isArray(oldLeads) && oldLeads.length){
+          const gp = {id:uid(), name:t('generalFileName'), color:PALETTE[0], createdAt:nowIso()};
+          partitions = [gp];
+          leads = oldLeads.map(l=>({...l, partitionId:gp.id}));
+          await persist();
+          return;
+        }
+      }
+    }catch(e){}
+    partitions = []; leads = [];
+  }
+  async function persist(){
+    await storageSetRaw('crm-data', JSON.stringify({partitions, leads}));
+  }
+
+  /* ---------- language ---------- */
+  function applyLanguage(){
+    document.documentElement.setAttribute('dir', lang==='en'?'ltr':'rtl');
+    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.classList.toggle('ltr', lang==='en');
+    document.title = t('appTitle');
+    $('langBtn').textContent = lang==='ar' ? 'EN' : 'AR';
+    $('searchInput').placeholder = t('searchPlaceholder');
+    $('searchToggle').setAttribute('aria-label', t('ariaSearch'));
+    $('fabPart').setAttribute('aria-label', t('ariaAddFile'));
+    $('fab').setAttribute('aria-label', t('ariaAddLead'));
+    $('backBtn').setAttribute('aria-label', t('ariaBack'));
+    $('editPartBtn').setAttribute('aria-label', t('ariaEditFile'));
+    $('closeSheet').setAttribute('aria-label', t('ariaClose'));
+    $('exportBtn').setAttribute('aria-label', t('ariaExport'));
+    $('importBtn').setAttribute('aria-label', t('ariaImport'));
+    $('partEmptyTitle').textContent = t('partEmptyTitle');
+    $('partEmptyText').textContent = t('partEmptyText');
+  }
+  function toggleLanguage(){
+    closeSheetFn();
+    lang = lang==='ar' ? 'en' : 'ar';
+    storageSetRaw('crm-lang', lang);
+    applyLanguage();
+    if(currentPartitionId===null && $('screenLeads').style.display==='none') renderPartitions();
+    else renderLeadsScreen();
+  }
+
+  /* ---------- navigation ---------- */
+  function showPartitionsScreen(){
+    currentPartitionId=null;
+    $('screenLeads').style.display='none';
+    $('screenPartitions').style.display='flex';
+    renderPartitions();
+  }
+  function showLeadsScreen(pid){
+    currentPartitionId=pid;
+    activeFilter='all'; urgentOnly=false; searchQuery='';
+    $('searchInput').value=''; $('searchRow').classList.remove('open');
+    $('screenPartitions').style.display='none';
+    $('screenLeads').style.display='flex';
+    if(pid){
+      const p = partitionOf(pid);
+      $('leadsTitle').textContent = p ? p.name : '';
+      $('editPartBtn').style.display='flex';
+    } else {
+      $('leadsTitle').textContent = t('allLeadsTitle');
+      $('editPartBtn').style.display='none';
+    }
+    renderLeadsScreen();
+  }
+
+  /* ---------- partitions screen ---------- */
+  function renderPartitions(){
+    const totalUrgent = leads.filter(l=>l.stage!=='won'&&l.stage!=='lost'&&l.nextFollowUp&&rankOf(l)<=1).length;
+    $('pUrgentPill').classList.toggle('show', totalUrgent>0);
+    $('pUrgentText').textContent = t('urgentDue', totalUrgent);
+    $('filesTitle').firstChild.textContent = t('filesTitle');
+    $('pSubcount').textContent = partitions.length>0 ? t('filesSubcount', partitions.length, leads.length) : '';
+
+    let html = `
+      <div class="part-card all-card" id="allLeadsCard">
+        <div class="part-bar"></div>
+        <div class="part-info"><div class="part-name">${t('allLeadsTitle')}</div><div class="part-meta">${leads.length} · ${totalUrgent>0?t('urgentDue',totalUrgent):''}</div></div>
+        <div class="part-chev"><svg class="icon-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+      </div>`;
+    html += partitions.map(p=>{
+      const cnt = leads.filter(l=>l.partitionId===p.id).length;
+      const urg = leads.filter(l=>l.partitionId===p.id && l.stage!=='won' && l.stage!=='lost' && rankOf(l)<=1).length;
+      return `
+      <div class="part-card" data-id="${p.id}" style="--pc:${p.color}">
+        <div class="part-bar"></div>
+        <div class="part-info"><div class="part-name">${escapeHtml(p.name)}</div><div class="part-meta">${cnt} · ${urg>0?t('urgentDue',urg):''}</div></div>
+        <div class="part-chev"><svg class="icon-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+      </div>`;
+    }).join('');
+    $('partList').innerHTML = html;
+    $('partEmpty').classList.toggle('show', partitions.length===0);
+    $('allLeadsCard').addEventListener('click', ()=> showLeadsScreen(null));
+    $('partList').querySelectorAll('.part-card[data-id]').forEach(c=> c.addEventListener('click', ()=> showLeadsScreen(c.dataset.id)));
+  }
+
+  function openAddPartition(){
+    editColorChoice = PALETTE[partitions.length % PALETTE.length];
+    $('sheetTitle').textContent = t('newFileSheetTitle');
+    $('sheetBody').innerHTML = `
+      <div class="field"><label>${t('fileNameLabel')}</label><input type="text" id="np_name" placeholder="${t('fileNamePlaceholder')}"></div>
+      <div class="field"><label>${t('colorLabel')}</label><div class="swatches" id="np_swatches"></div></div>
+      <button class="save-btn" id="saveNewPart">${t('saveFileBtn')}</button>
+    `;
+    renderSwatches('np_swatches', editColorChoice);
+    $('saveNewPart').addEventListener('click', ()=>{
+      const name = $('np_name').value.trim();
+      if(!name){ alert(t('alertFileNameRequired')); return; }
+      const p = {id:uid(), name, color:editColorChoice, createdAt:nowIso()};
+      partitions.push(p);
+      persist(); closeSheetFn();
+      showLeadsScreen(p.id);
+    });
+    openSheet();
+  }
+
+  function openEditPartition(){
+    const p = partitionOf(currentPartitionId);
+    if(!p) return;
+    editColorChoice = p.color;
+    const cnt = leads.filter(l=>l.partitionId===p.id).length;
+    $('sheetTitle').textContent = t('editFileSheetTitle');
+    $('sheetBody').innerHTML = `
+      <div class="field"><label>${t('fileNameLabel')}</label><input type="text" id="ep_name" value="${escapeHtml(p.name)}"></div>
+      <div class="field"><label>${t('colorLabel')}</label><div class="swatches" id="ep_swatches"></div></div>
+      <button class="save-btn" id="saveEditPart">${t('saveChangesBtn')}</button>
+      <button class="delete-link" id="deletePart">${t('deleteFileBtn', cnt)}</button>
+    `;
+    renderSwatches('ep_swatches', editColorChoice);
+    $('saveEditPart').addEventListener('click', ()=>{
+      const name = $('ep_name').value.trim();
+      if(!name){ alert(t('alertFileNameRequired')); return; }
+      p.name = name; p.color = editColorChoice;
+      persist(); closeSheetFn();
+      $('leadsTitle').textContent = p.name;
+      renderLeadsScreen();
+    });
+    $('deletePart').addEventListener('click', ()=>{
+      if(confirm(cnt>0 ? t('deleteFileConfirmWithLeads',cnt) : t('deleteFileConfirm'))){
+        leads = leads.filter(l=>l.partitionId!==p.id);
+        partitions = partitions.filter(x=>x.id!==p.id);
+        persist(); closeSheetFn();
+        showPartitionsScreen();
+      }
+    });
+    openSheet();
+  }
+
+  function renderSwatches(containerId, selected){
+    const wrap = $(containerId);
+    wrap.innerHTML = PALETTE.map(c=>`<button type="button" class="swatch ${c===selected?'active':''}" data-c="${c}" style="background:${c}"></button>`).join('');
+    wrap.querySelectorAll('.swatch').forEach(sw=>{
+      sw.addEventListener('click', ()=>{
+        editColorChoice = sw.dataset.c;
+        wrap.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('active', s.dataset.c===editColorChoice));
+      });
+    });
+  }
+
+  /* ---------- leads screen ---------- */
+  function scopeLeads(){ return currentPartitionId ? leads.filter(l=>l.partitionId===currentPartitionId) : leads; }
+
+  function getFiltered(){
+    let arr = scopeLeads();
+    if(urgentOnly) arr = arr.filter(l=>rankOf(l)<=1 && l.stage!=='won' && l.stage!=='lost');
+    else if(activeFilter!=='all') arr = arr.filter(l=>l.stage===activeFilter);
+    if(searchQuery.trim()){
+      const q = searchQuery.trim();
+      arr = arr.filter(l => l.name.includes(q) || (l.phone||'').includes(q));
+    }
+    arr.sort((a,b)=>{
+      const ra=rankOf(a), rb=rankOf(b);
+      if(ra!==rb) return ra-rb;
+      if(ra<=2){
+        const da=a.nextFollowUp||'9999-99-99', db=b.nextFollowUp||'9999-99-99';
+        if(da!==db) return da<db?-1:1;
+      }
+      return (b.updatedAt||'').localeCompare(a.updatedAt||'');
+    });
+    return arr;
+  }
+
+  function renderChips(){
+    const scope = scopeLeads();
+    const wrap = $('chips');
+    const counts = {all: scope.length};
+    STAGES.forEach(s=> counts[s.key] = scope.filter(l=>l.stage===s.key).length);
+    let html = `<button class="chip ${activeFilter==='all'&&!urgentOnly?'active':''}" data-f="all"><span class="n">${counts.all}</span>${t('chipAll')}</button>`;
+    STAGES.forEach(s=>{
+      html += `<button class="chip ${activeFilter===s.key&&!urgentOnly?'active':''}" data-f="${s.key}"><span class="n">${counts[s.key]}</span>${stageLabel(s)}</button>`;
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.chip').forEach(c=> c.addEventListener('click', ()=>{ urgentOnly=false; activeFilter=c.dataset.f; renderLeadsScreen(); }));
+  }
+
+  function renderUrgentPill(){
+    const n = scopeLeads().filter(l=>l.stage!=='won'&&l.stage!=='lost'&&l.nextFollowUp&&rankOf(l)<=1).length;
+    $('urgentPill').classList.toggle('show', n>0);
+    $('urgentText').textContent = t('urgentDue', n);
+  }
+
+  function leadCardHTML(l){
+    const st = STAGES.find(s=>s.key===l.stage) || STAGES[0];
+    const fu = followupInfo(l);
+    const lastNote = (l.notes && l.notes[0]) ? l.notes[0].text : '';
+    const part = !currentPartitionId ? partitionOf(l.partitionId) : null;
+    return `
+    <div class="lead-card" data-id="${l.id}" style="--bar:${st.color};--bsoft:${st.soft}">
+      <div class="lc-top">
+        <div class="lc-name">${escapeHtml(l.name)}</div>
+        <div class="lc-stage">${stageLabel(st)}</div>
+      </div>
+      <div class="lc-meta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg>
+        ${l.phone || '—'}${l.project ? ' &nbsp;·&nbsp; '+escapeHtml(l.project) : ''}
+      </div>
+      ${part ? `<div class="lc-tag"><span class="sw" style="background:${part.color}"></span>${escapeHtml(part.name)}</div>` : ''}
+      ${lastNote ? `<div class="lc-note">${escapeHtml(lastNote)}</div>` : ''}
+      <div class="lc-bottom">
+        <div class="followup ${fu?fu.cls:''}">${fu?fu.label:''}</div>
+        <div class="lc-actions">
+          <a class="mini-btn call" href="tel:+${intlPhone(l.phone)}" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg></a>
+          <a class="mini-btn wa" href="https://wa.me/${intlPhone(l.phone)}" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.2.2-.3.2-.5.1-.3-.1-1.2-.4-2.2-1.4-.8-.7-1.4-1.6-1.5-1.9-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s1 2.5 1.1 2.6c.1.2 1.9 3 4.7 4.1.7.3 1.2.4 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.6-.7 1.9-1.3.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3z"/><path d="M12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3c1.4.8 3.1 1.3 4.9 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3C4.1 14.7 3.6 13.4 3.6 12c0-4.6 3.8-8.4 8.4-8.4s8.4 3.8 8.4 8.4-3.8 8.4-8.4 8.4z"/></svg></a>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderList(){
+    const arr = getFiltered();
+    const scope = scopeLeads();
+    $('list').innerHTML = arr.map(leadCardHTML).join('');
+    const empty = $('empty');
+    if(scope.length===0){
+      $('emptyTitle').textContent = t('leadsEmptyTitle');
+      $('emptyText').textContent = t('leadsEmptyText');
+      empty.classList.add('show');
+    } else if(arr.length===0){
+      $('emptyTitle').textContent = t('noResultsTitle');
+      $('emptyText').textContent = t('noResultsText');
+      empty.classList.add('show');
+    } else { empty.classList.remove('show'); }
+    $('list').querySelectorAll('.lead-card').forEach(c=> c.addEventListener('click', ()=> openDetail(c.dataset.id)));
+  }
+
+  function renderLeadsScreen(){
+    if(currentPartitionId){ const p = partitionOf(currentPartitionId); $('leadsTitle').textContent = p?p.name:''; }
+    else { $('leadsTitle').textContent = t('allLeadsTitle'); }
+    renderChips(); renderUrgentPill(); renderList();
+  }
+
+  /* ---------- sheet open/close ---------- */
+  function openSheet(){ $('overlay').classList.add('open'); document.body.style.overflow='hidden'; }
+  function closeSheetFn(){ $('overlay').classList.remove('open'); document.body.style.overflow=''; }
+
+  function partitionSelectOptions(selectedId){
+    let html = `<option value="">${t('selectFilePlaceholder')}</option>`;
+    partitions.forEach(p=> html += `<option value="${p.id}" ${p.id===selectedId?'selected':''}>${escapeHtml(p.name)}</option>`);
+    html += `<option value="__new__">${t('newFileOption')}</option>`;
+    return html;
+  }
+
+  function openAdd(){
+    const needsPicker = !currentPartitionId;
+    $('sheetTitle').textContent = t('newLeadSheetTitle');
+    $('sheetBody').innerHTML = `
+      ${needsPicker ? `
+      <div class="field"><label>${t('fileFieldLabel')}</label><select id="f_partition">${partitionSelectOptions('')}</select></div>
+      <div class="field" id="newPartWrap" style="display:none"><label>${t('newFileNameLabel')}</label><input type="text" id="f_newpart" placeholder="${t('fileNamePlaceholder')}"></div>
+      ` : ''}
+      <div class="field"><label>${t('nameRequiredLabel')}</label><input type="text" id="f_name" placeholder="${t('namePlaceholder')}"></div>
+      <div class="field"><label>${t('phoneRequiredLabel')}</label><input type="tel" id="f_phone" placeholder="${t('phonePlaceholder')}"></div>
+      <div class="two-col">
+        <div class="field"><label>${t('unitDetailsLabel')}</label><input type="text" id="f_project" placeholder="${t('unitDetailsPlaceholder')}"></div>
+        <div class="field"><label>${t('budgetLabel')}</label><input type="text" id="f_budget" placeholder="${t('budgetPlaceholder')}"></div>
+      </div>
+      <div class="two-col">
+        <div class="field"><label>${t('sourceLabel')}</label><select id="f_source">${sourceOptionsHtml('')}</select></div>
+        <div class="field"><label>${t('followupLabel')}</label><input type="date" id="f_followup"></div>
+      </div>
+      <div class="field"><label>${t('firstNoteLabel')}</label><textarea id="f_note" placeholder="${t('firstNotePlaceholder')}"></textarea></div>
+      <button class="save-btn" id="saveNew">${t('saveLeadBtn')}</button>
+    `;
+    if(needsPicker){
+      $('f_partition').addEventListener('change', e=>{
+        $('newPartWrap').style.display = e.target.value==='__new__' ? 'block' : 'none';
+      });
+    }
+    $('saveNew').addEventListener('click', ()=>{
+      const name = $('f_name').value.trim();
+      const phone = $('f_phone').value.trim();
+      if(!name || !phone){ alert(t('alertNamePhoneRequired')); return; }
+      let pid = currentPartitionId;
+      if(needsPicker){
+        const sel = $('f_partition').value;
+        if(sel==='__new__'){
+          const newName = $('f_newpart').value.trim();
+          if(!newName){ alert(t('alertNewFileNameRequired')); return; }
+          const np = {id:uid(), name:newName, color:PALETTE[partitions.length % PALETTE.length], createdAt:nowIso()};
+          partitions.push(np); pid = np.id;
+        } else if(sel){ pid = sel; }
+        else { alert(t('alertSelectFile')); return; }
+      }
+      const note = $('f_note').value.trim();
+      const now = nowIso();
+      const lead = {
+        id: uid(), name, phone, partitionId: pid,
+        project: $('f_project').value.trim(),
+        budget: $('f_budget').value.trim(),
+        source: $('f_source').value,
+        stage: 'new',
+        nextFollowUp: $('f_followup').value || '',
+        notes: note ? [{id:uid(), text:note, date:now}] : [],
+        createdAt: now, updatedAt: now
+      };
+      leads.push(lead);
+      persist(); closeSheetFn();
+      renderLeadsScreen();
+    });
+    openSheet();
+  }
+
+  function openDetail(id){
+    const lead = leads.find(l=>l.id===id);
+    if(!lead) return;
+    $('sheetTitle').textContent = lead.name;
+    $('sheetBody').innerHTML = `
+      <div class="stage-row" id="stageRow"></div>
+      <div class="action-row">
+        <a class="action-btn call" href="tel:+${intlPhone(lead.phone)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg>${t('callBtn')}</a>
+        <a class="action-btn wa" href="https://wa.me/${intlPhone(lead.phone)}" target="_blank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5.1-1.3c1.4.8 3.1 1.3 4.9 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg>${t('waBtn')}</a>
+      </div>
+      <div class="field"><label>${t('fileFieldLabel2')}</label><select id="d_partition">${partitionSelectNoNewOptions(lead.partitionId)}</select></div>
+      <div class="field"><label>${t('nameLabel')}</label><input type="text" id="d_name" value="${escapeHtml(lead.name)}"></div>
+      <div class="field"><label>${t('phoneLabel')}</label><input type="tel" id="d_phone" value="${escapeHtml(lead.phone)}"></div>
+      <div class="two-col">
+        <div class="field"><label>${t('unitDetailsLabel')}</label><input type="text" id="d_project" value="${escapeHtml(lead.project||'')}"></div>
+        <div class="field"><label>${t('budgetLabel')}</label><input type="text" id="d_budget" value="${escapeHtml(lead.budget||'')}"></div>
+      </div>
+      <div class="two-col">
+        <div class="field"><label>${t('sourceLabel')}</label><select id="d_source">${sourceOptionsHtml(lead.source)}</select></div>
+        <div class="field"><label>${t('followupLabel')}</label><input type="date" id="d_followup" value="${lead.nextFollowUp||''}"></div>
+      </div>
+      <div class="divider">${t('notesHeader')}</div>
+      <div class="add-note">
+        <textarea id="newNoteText" placeholder="${t('newNotePlaceholder')}"></textarea>
+        <button class="send-btn" id="addNoteBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+      </div>
+      <div id="notesList" style="margin-top:14px;"></div>
+      <button class="delete-link" id="deleteLead">${t('deleteLeadBtn')}</button>
+    `;
+    renderStageRow(lead);
+    renderNotes(lead);
+    ['d_name','d_phone','d_project','d_budget','d_source','d_followup','d_partition'].forEach(fid=>{
+      $(fid).addEventListener('change', ()=> saveField(lead.id, fid));
+    });
+    $('addNoteBtn').addEventListener('click', ()=> addNote(lead.id));
+    $('deleteLead').addEventListener('click', ()=>{
+      if(confirm(t('deleteLeadConfirm'))){
+        leads = leads.filter(l=>l.id!==lead.id);
+        persist(); closeSheetFn(); renderLeadsScreen();
+      }
+    });
+    openSheet();
+  }
+
+  function partitionSelectNoNewOptions(selectedId){
+    return partitions.map(p=>`<option value="${p.id}" ${p.id===selectedId?'selected':''}>${escapeHtml(p.name)}</option>`).join('');
+  }
+
+  function renderStageRow(lead){
+    const row = $('stageRow');
+    row.innerHTML = STAGES.map(s=>`<button class="stage-pill ${lead.stage===s.key?'active':''}" data-s="${s.key}" style="${lead.stage===s.key?`background:${s.soft};color:${s.color}`:''}">${stageLabel(s)}</button>`).join('');
+    row.querySelectorAll('.stage-pill').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        lead.stage = btn.dataset.s; lead.updatedAt = nowIso();
+        persist(); renderStageRow(lead); renderLeadsScreen();
+      });
+    });
+  }
+
+  function renderNotes(lead){
+    const wrap = $('notesList');
+    if(!lead.notes || lead.notes.length===0){ wrap.innerHTML = `<p style="color:var(--ink-faint);font-size:13px;">${t('noNotesYet')}</p>`; return; }
+    wrap.innerHTML = lead.notes.map(n=>`<div class="note"><div class="t">${fmtDateTime(n.date)}</div><div class="b">${escapeHtml(n.text)}</div></div>`).join('');
+  }
+
+  function saveField(id, fid){
+    const lead = leads.find(l=>l.id===id);
+    if(!lead) return;
+    const map = {d_name:'name', d_phone:'phone', d_project:'project', d_budget:'budget', d_source:'source', d_followup:'nextFollowUp', d_partition:'partitionId'};
+    const key = map[fid];
+    let val = $(fid).value;
+    if(key==='name' && !val.trim()){ $(fid).value = lead.name; return; }
+    lead[key] = val.trim ? val.trim() : val;
+    lead.updatedAt = nowIso();
+    persist(); renderLeadsScreen();
+    if(fid==='d_name') $('sheetTitle').textContent = lead.name;
+  }
+
+  function addNote(id){
+    const lead = leads.find(l=>l.id===id);
+    const text = $('newNoteText').value.trim();
+    if(!text) return;
+    lead.notes = lead.notes || [];
+    lead.notes.unshift({id:uid(), text, date:nowIso()});
+    lead.updatedAt = nowIso();
+    $('newNoteText').value = '';
+    persist(); renderNotes(lead); renderLeadsScreen();
+  }
+
+  /* ---------- wiring ---------- */
+  $('fabPart').addEventListener('click', openAddPartition);
+  $('fab').addEventListener('click', openAdd);
+  $('backBtn').addEventListener('click', showPartitionsScreen);
+  $('editPartBtn').addEventListener('click', openEditPartition);
+  $('closeSheet').addEventListener('click', closeSheetFn);
+  $('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeSheetFn(); });
+  $('searchToggle').addEventListener('click', ()=>{
+    const row = $('searchRow');
+    row.classList.toggle('open');
+    if(row.classList.contains('open')) setTimeout(()=>$('searchInput').focus(), 150);
+    else { $('searchInput').value=''; searchQuery=''; renderList(); }
+  });
+  $('searchInput').addEventListener('input', e=>{ searchQuery = e.target.value; renderList(); });
+  $('pUrgentPill').addEventListener('click', ()=>{ showLeadsScreen(null); urgentOnly=true; renderLeadsScreen(); });
+  $('urgentPill').addEventListener('click', ()=>{ urgentOnly = !urgentOnly; renderLeadsScreen(); });
+  $('langBtn').addEventListener('click', toggleLanguage);
+
+  $('exportBtn').addEventListener('click', ()=>{
+    const data = JSON.stringify({partitions, leads}, null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url; a.download = `${t('backupFileNamePrefix')}-${stamp}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  });
+  $('importBtn').addEventListener('click', ()=> $('importFile').click());
+  $('importFile').addEventListener('change', e=>{
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const d = JSON.parse(reader.result);
+        if(!Array.isArray(d.partitions) || !Array.isArray(d.leads)) throw new Error('bad format');
+        if(confirm(t('importConfirm'))){
+          partitions = d.partitions; leads = d.leads;
+          persist(); showPartitionsScreen();
+        }
+      }catch(err){ alert(t('importBadFile')); }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+  }
+
+  (async function init(){
+    lang = (await storageGetRaw('crm-lang')) || 'ar';
+    applyLanguage();
+    await loadData();
+    showPartitionsScreen();
+  })();
+})();
+</script>
+</body>
+</html>
